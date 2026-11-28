@@ -104,13 +104,6 @@ public class UserController {
         return genericResponse.response(null, HttpStatus.OK);
     }
 
-    //Assign Role to a module
-    @PostMapping("/modules/assign-role")
-    public ResponseEntity<ApiResponse<Object>> assignRoleToModule(@RequestBody ModuleRoleRequestDTO req){
-        userService.mapRolesToModule(req);
-        return genericResponse.response(null, HttpStatus.OK);
-    }
-
     // Delete User
     @DeleteMapping("/{uuid}")
     public ResponseEntity<?> deleteUser(@PathVariable UUID uuid){

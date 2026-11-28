@@ -4,6 +4,7 @@ import com.bloom.bloomschool.school.dto.*;
 import com.bloom.bloomschool.school.entity.SchoolInformation;
 import com.bloom.bloomschool.school.repository.SchoolInformationRepository;
 import com.bloom.bloomschool.student.exceptions.ResourceNotFoundException;
+import jakarta.persistence.EntityNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -17,6 +18,11 @@ import java.util.UUID;
 public class SchoolInformationService {
 
     private final SchoolInformationRepository schoolRepo;
+
+    public SchoolInformation getSchoolInfo(){
+        return schoolRepo.findAll().stream().findFirst()
+                .orElseThrow(()-> new EntityNotFoundException("School Information not configured"));
+    }
 
     private SchoolInformation findEntity(UUID uuid) {
         return schoolRepo.findByUuid(uuid)

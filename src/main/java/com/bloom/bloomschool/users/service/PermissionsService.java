@@ -28,7 +28,7 @@ public class PermissionsService {
 
     private Permissions findEntity(String name){
         return permRepo.findByName(name)
-                .orElseThrow(() -> new ResourceNotFoundException("Permissions Are Unavailable!"));
+                .orElseThrow(() -> new ResourceNotFoundException("Permission: " + name + " is unavailable!"));
     }
 
     public List<PermissionsResponseDTO> getPermissions(){
@@ -76,7 +76,8 @@ public class PermissionsService {
 
     @Transactional
     public void updatePermissions(UUID uuid, PermissionsRequestDTO req){
-        Permissions p = findEntity(uuid);
+        Permissions p = permRepo.findByUuid(uuid)
+                        .orElseThrow(()-> new ResourceNotFoundException("Permission does not exist!"));
 
         p.setName(req.getName());
         p.setDescription(req.getDescription());

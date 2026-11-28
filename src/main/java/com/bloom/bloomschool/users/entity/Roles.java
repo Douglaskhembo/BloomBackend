@@ -1,6 +1,6 @@
 package com.bloom.bloomschool.users.entity;
 
-
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -31,12 +31,12 @@ public class Roles {
     @Column(nullable = false)
     private String name;
 
-    @ManyToMany(fetch = FetchType.EAGER, cascade = {CascadeType.PERSIST, CascadeType.MERGE})
-    @JoinTable(
-            name = "bloom_roles_module",
-            joinColumns = @JoinColumn(name = "roles_id"),
-            inverseJoinColumns = @JoinColumn(name = "modules_id")
-    )
-    @Builder.Default
-    private Set<Modules> modules = new HashSet<>();
+    @ManyToMany(fetch = FetchType.EAGER)
+    @JoinTable(name = "bloom_school_role_permissions",
+            joinColumns = @JoinColumn(name = "role_id"),
+            inverseJoinColumns = @JoinColumn(name = "permission_id"))
+    @Builder.Default @ToString.Exclude @EqualsAndHashCode.Exclude
+    @JsonIgnoreProperties("module")
+    private Set<Permissions> permissions = new HashSet<>();
+
 }
