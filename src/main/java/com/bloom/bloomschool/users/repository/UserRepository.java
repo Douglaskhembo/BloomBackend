@@ -22,10 +22,15 @@ public interface UserRepository extends JpaRepository<User, Long> {
             """, nativeQuery = true)
     Optional<User> findByEmail(@Param("email") String email);
 
+    @Query(value = """
+            SELECT * FROM bloom_school_user u WHERE u.username = :username
+            """, nativeQuery = true )
+    Optional<User> findByUsername(@Param("username") String username);
+
     @Query(value = "SELECT COUNT(*) > 0 FROM bloom_school_user u WHERE u.username = :username", nativeQuery = true)
     boolean existsByUsername(@Param("username") String username);
 
-    @Query(value = "SELECT COUNT(*) > 0 FROM bloom_school_user u WHERE u.email = :?1", nativeQuery = true)
+    @Query(value = "SELECT COUNT(*) > 0 FROM bloom_school_user u WHERE u.email = ?1", nativeQuery = true)
     boolean existsByEmail(String email);
 
     @Query(value = """
@@ -33,6 +38,6 @@ public interface UserRepository extends JpaRepository<User, Long> {
             """, nativeQuery = true)
     Optional<User> findByProfileRef(@Param("profileRef") String profileRef);
 
-    @Query(value = "SELECT COUNT(*) > 0 FROM bloom_school_user u WHERE u.profile_ref = :?1", nativeQuery = true)
+    @Query(value = "SELECT COUNT(*) > 0 FROM bloom_school_user u WHERE u.profile_ref = ?1", nativeQuery = true)
     boolean existsByProfileRef(String profileRef);
 }
