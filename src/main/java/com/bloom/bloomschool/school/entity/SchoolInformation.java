@@ -56,4 +56,6 @@ public class SchoolInformation {
 
     private boolean hasDepartment;
 
+    private String systemUrl;
+
 }

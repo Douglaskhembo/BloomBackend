@@ -1,6 +1,8 @@
 package com.bloom.bloomschool.users.service;
 
 import com.bloom.bloomschool.auth.dto.PermissionsBean;
+import com.bloom.bloomschool.notification.service.MailService;
+import com.bloom.bloomschool.school.service.SchoolInformationService;
 import com.bloom.bloomschool.staff.entity.StaffEntity;
 import com.bloom.bloomschool.staff.repository.StaffRepository;
 import com.bloom.bloomschool.users.dto.*;
@@ -8,7 +10,9 @@ import com.bloom.bloomschool.users.entity.*;
 import com.bloom.bloomschool.users.repository.*;
 import com.bloom.bloomschool.student.exceptions.BadRequestException;
 import com.bloom.bloomschool.student.exceptions.ResourceNotFoundException;
+import jakarta.mail.MessagingException;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,6 +26,7 @@ import java.util.stream.Stream;
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
+@Slf4j
 public class UserService {
     private final UserRepository userRepo;
     private final RoleRepository roleRepo;
@@ -29,7 +34,8 @@ public class UserService {
     private final UserPermissionsRepository userPermRepo;
     private final PermissionsRepository permRepo;
     private final StaffRepository staffRepo;
-    private final ModulesRepository modulesRepo;
+    private final MailService mailService;
+    private final SchoolInformationService schoolService;
 
     private User findEntity(UUID uuid){
         return userRepo.findByUuid(uuid)
@@ -83,6 +89,18 @@ public class UserService {
                 .roles(roles)
                 .build());
         seedInheritedPermissions(user,roles);
+        try{
+            mailService.sendRegistrationEmail(
+                    schoolService.getSchoolInfo().getSchoolName(),
+                    user.getEmail(),
+                    user.getFirstName(),
+                    user.getUsername(),
+                    tempPassword,
+                    schoolService.getSchoolInfo().getSystemUrl()
+            );
+        }catch (MessagingException e){
+            log.error("Failed to send registration email to {}", user.getEmail(), e);
+        }
 
     }
     private Set<Roles> roleHelper(Set<UUID> uuids){
@@ -93,26 +111,20 @@ public class UserService {
                 .collect(Collectors.toSet());
     }
 
-    private void seedInheritedPermissions(User user, Set<Roles> roles){
-        for (Roles role : roles){
-            if (role.getModules() != null ){
-                for (Modules module :role.getModules()){
-                    if (module.getPermissions() != null){
-                        for(Permissions permission : module.getPermissions()){
-                            if(userPermRepo.findByUserIdAndPermissionId(user.getUserId(), permission.getPermissionsId()) == null){
-                                userPermRepo.save(UserPermissions.builder()
-                                        .user(user)
-                                        .permission(permission)
-                                        .overrideType(null)
-                                        .build());
-                            }
-                        }
+    private void seedInheritedPermissions(User user, Set<Roles> roles) {
+        for (Roles role : roles) {
+            if (role.getPermissions() != null) {
+                for (Permissions permission : role.getPermissions()) {
+                    if (userPermRepo.findByUserIdAndPermissionId(user.getUserId(), permission.getPermissionsId()) == null) {
+                        userPermRepo.save(UserPermissions.builder()
+                                .user(user)
+                                .permission(permission)
+                                .overrideType(null)
+                                .build());
                     }
                 }
             }
-
         }
-
     }
 
     @Transactional
@@ -171,7 +183,7 @@ public class UserService {
 
         if (request.getEmail() != null && !request.getEmail().equals(u.getEmail())){
             if (userRepo.existsByEmail(request.getEmail())){
-                throw new BadRequestException("Email already Registered!");
+                throw new BadRequestException("Email Already Registered!");
             }
             u.setEmail(request.getEmail());
         }
@@ -378,27 +390,21 @@ public class UserService {
             if (user.getRoles().contains(role)){
                 user.getRoles().remove(role);
 
-                if (role.getModules() != null) {
-                    for (Modules module : role.getModules()) {
-                        if (module.getPermissions() != null) {
-                            for (Permissions permission : module.getPermissions()){
+                if (role.getPermissions() != null) {
+                    for (Permissions permission : role.getPermissions()){
+                        boolean stillGrantedByAnotherRole = user.getRoles().stream()
+                                .filter(r -> !unassignedRoleUuids.contains(r.getUuid()))
+                                .flatMap(r -> r.getPermissions() != null ? r.getPermissions().stream() : Stream.empty())
+                                .anyMatch(p -> p.getPermissionsId().equals(permission.getPermissionsId()));
 
-                                boolean stillGrantedByAnotherRole = user.getRoles().stream()
-                                        .filter(r -> !unassignedRoleUuids.contains(r.getUuid()))
-                                        .flatMap(r -> r.getModules() != null ? r.getModules().stream() : Stream.<Modules>empty())
-                                        .flatMap(m -> m.getPermissions() != null ? m.getPermissions().stream() : Stream.<Permissions>empty())
-                                        .anyMatch(p -> p.getPermissionsId().equals(permission.getPermissionsId()));
+                        if (!stillGrantedByAnotherRole) {
+                            UserPermissions uPerm = userPermRepo.findByUserIdAndPermissionId(
+                                    user.getUserId(),
+                                    permission.getPermissionsId()
+                            );
 
-                                if (!stillGrantedByAnotherRole) {
-                                    UserPermissions uPerm = userPermRepo.findByUserIdAndPermissionId(
-                                            user.getUserId(),
-                                            permission.getPermissionsId()
-                                    );
-
-                                    if (uPerm != null && uPerm.getOverrideType() == null) {
-                                        userPermRepo.delete(uPerm);
-                                    }
-                                }
+                            if (uPerm != null && uPerm.getOverrideType() == null) {
+                                userPermRepo.delete(uPerm);
                             }
                         }
                     }
@@ -406,24 +412,5 @@ public class UserService {
             }
         }
         userRepo.save(user);
-    }
-
-    @Transactional
-    public void mapRolesToModule(ModuleRoleRequestDTO req) {
-        if (req.getRoleUuid() == null){
-            throw new IllegalArgumentException("At least a role uuid must be provided");
-        }
-        if (req.getModuleUuids() == null || req.getModuleUuids().isEmpty()){
-            throw new IllegalArgumentException("At least module uuid must be provided");
-        }
-        Roles roles = roleRepo.findByUuid(req.getRoleUuid())
-                .orElseThrow(()-> new ResourceNotFoundException("Role does not exist"));
-
-        for (UUID moduleUuid :req.getModuleUuids()){
-            Modules module = modulesRepo.findByUuid(moduleUuid)
-                    .orElseThrow(()-> new ResourceNotFoundException("Module does not Exist"));
-            roles.getModules().add(module);
-        }
-        roleRepo.save(roles);
     }
 }
