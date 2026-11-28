@@ -29,6 +29,8 @@ jobs:
       DB_URL: jdbc:postgresql://localhost:5432/bloom_test
       DB_USERNAME: bloom
       DB_PASSWORD: bloom
+      # Test-only signing key; production uses JWT_SECRET from the server's .env
+      JWT_SECRET: DsIi+o8Hhv3G4aagBBIzquK7CfSMRuFMs8HiRpJFwNw=
 
     steps:
       - uses: actions/checkout@v5
