@@ -1,5 +1,7 @@
 package com.bloom.bloomschool.staff.dto;
 
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
 import com.bloom.bloomschool.staff.enums.EmploymentType;
 import com.bloom.bloomschool.staff.enums.StaffType;
 import lombok.*;
@@ -11,9 +13,14 @@ import java.util.UUID;
 
 @Getter @Setter @Builder @NoArgsConstructor @AllArgsConstructor
 public class StaffRequestDto {
+    @NotBlank(message = "First name is required")
     private String firstName;
+    @NotBlank(message = "Last name is required")
     private String lastName;
+    @NotBlank(message = "Email is required")
+    @Email(message = "Email is not a valid email address")
     private String email;
+    @NotBlank(message = "Phone number is required")
     private String phoneNumber;
     private String gender;
     private UUID role;

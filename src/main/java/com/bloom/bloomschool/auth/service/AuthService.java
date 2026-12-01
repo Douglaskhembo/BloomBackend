@@ -56,7 +56,7 @@ public class AuthService {
     public LoginResponse login(LoginRequestDTO req) {
 
         User user = userRepo.findByUsername(req.getUsername())
-                .orElseThrow(() -> new RuntimeException("Invalid username or password"));
+                .orElseThrow(() -> new BadCredentialsException("Invalid username or password"));
 
         if (!user.isActive() && !user.isFirstLogin())
             throw new RuntimeException("Account disabled please contact system administrator");

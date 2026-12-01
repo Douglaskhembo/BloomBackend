@@ -1,5 +1,6 @@
 package com.bloom.bloomschool.staff.controller;
 
+import jakarta.validation.Valid;
 import com.bloom.bloomschool.common.dto.ApiResponse;
 import com.bloom.bloomschool.staff.dto.StaffRequestDto;
 import com.bloom.bloomschool.staff.dto.StaffResponseDto;
@@ -30,13 +31,13 @@ public class StaffController {
     }
 
     @PostMapping("/create-staff")
-    public ResponseEntity<ApiResponse<?>> createStaff(@RequestBody StaffRequestDto req){
+    public ResponseEntity<ApiResponse<?>> createStaff(@RequestBody @Valid StaffRequestDto req){
         service.create(req);
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok("Staff created"));
     }
 
     @PutMapping("/update-staff/{uuid}")
-    public ResponseEntity<ApiResponse<?>> updateStaff(@PathVariable UUID uuid, @RequestBody StaffRequestDto req){
+    public ResponseEntity<ApiResponse<?>> updateStaff(@PathVariable UUID uuid, @RequestBody @Valid StaffRequestDto req){
         service.update(uuid, req);
         return ResponseEntity.ok(ApiResponse.ok("Staff updated"));
     }

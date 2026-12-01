@@ -1,5 +1,6 @@
 package com.bloom.bloomschool.auth.config;
 
+import com.bloom.bloomschool.common.exception.JsonSecurityErrorHandlers;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -25,6 +26,7 @@ public class SecurityConfig {
     private final UserDetailsService userDetailsService;
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final PasswordEncoder passwordEncoder;
+    private final JsonSecurityErrorHandlers securityErrorHandlers;
 
     @Bean
     public AuthenticationManager authenticationManager(AuthenticationConfiguration authConfig) throws Exception {
@@ -48,6 +50,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
                                 "/api/v1/auth/**",
+                                // Spring's fallback error page; must be reachable or every error becomes an empty 403
+                                "/error",
                                 "/actuator/health",
                                 "/v3/api-docs/**",
                                 "/swagger-ui.html",
@@ -56,6 +60,9 @@ public class SecurityConfig {
                         .anyRequest()
                         .authenticated()
                 )
+                .exceptionHandling(eh -> eh
+                        .authenticationEntryPoint(securityErrorHandlers.authenticationEntryPoint())
+                        .accessDeniedHandler(securityErrorHandlers.accessDeniedHandler()))
                 .authenticationProvider(authenticationProvider())
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 
