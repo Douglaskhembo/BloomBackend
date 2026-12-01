@@ -33,11 +33,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
-/**
- * Turns every exception thrown by a controller into the standard ApiResponse error body
- * ({"success": false, "message": "...", "data": {field: problem}}) with a meaningful HTTP status,
- * so API clients can see what to fix instead of an empty response.
- */
+
 @Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -131,7 +127,6 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.CONFLICT, ex.getMessage(), null);
     }
 
-    /** The database refused the write: translate the constraint into something a person can act on. */
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ApiResponse<Map<String, String>>> handleDataIntegrity(DataIntegrityViolationException ex) {
         String db = ex.getMostSpecificCause().getMessage();
@@ -202,11 +197,6 @@ public class GlobalExceptionHandler {
     }
 
     // ---- Everything else ----
-
-    /**
-     * Services throw plain RuntimeException with messages written for users
-     * ("A Staff member with this email already exists", "No staff found"); pass those through.
-     */
     @ExceptionHandler(RuntimeException.class)
     public ResponseEntity<ApiResponse<Object>> handleRuntime(RuntimeException ex) {
         if (ex.getClass() != RuntimeException.class || ex.getMessage() == null || ex.getCause() != null) {
@@ -269,7 +259,6 @@ public class GlobalExceptionHandler {
         return sb.toString();
     }
 
-    /** bloom_school_user -> "a user account", bloom_staff_subjects -> "staff subjects". */
     private static String describeTable(String table) {
         if (table.equals("bloom_school_user")) return "a user account";
         String name = table.replaceFirst("^bloom_(school_|sch_)?", "").replace('_', ' ');

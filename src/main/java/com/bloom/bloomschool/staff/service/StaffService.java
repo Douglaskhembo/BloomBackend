@@ -24,6 +24,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -109,7 +110,8 @@ public class StaffService{
     private List<SubjectEntity> resolveSubjects(List<UUID> uuids){
         if (uuids == null || uuids.isEmpty()) return new ArrayList<>();
 
-        List<UUID> distinct = uuids.stream().distinct().toList();
+        // Blank entries ([""] or [null]) from empty form fields count as not provided
+        List<UUID> distinct = uuids.stream().filter(Objects::nonNull).distinct().toList();
         List<SubjectEntity> found = subjectRepo.findAllById(distinct);
 
         if (found.size() != distinct.size()) {
@@ -123,12 +125,13 @@ public class StaffService{
     private List<GradeEntity> resolveGrades(List<UUID> uuids){
         if (uuids == null || uuids.isEmpty()) return new ArrayList<>();
 
-        List<UUID> distinct = uuids.stream().distinct().toList();
+        // Blank entries ([""] or [null]) from empty form fields count as not provided
+        List<UUID> distinct = uuids.stream().filter(Objects::nonNull).distinct().toList();
         List<GradeEntity> found = gradeRepo.findAllById(distinct);
         if (found.size() != distinct.size()) {
             Set<UUID> foundIds = found.stream().map(GradeEntity::getUuid).collect(Collectors.toSet());
             List<UUID> missing = distinct.stream().filter(id -> !foundIds.contains(id)).toList();
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Subject(s) not found: " + missing);
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Grade(s) not found: " + missing);
         }
         return new ArrayList<>(found);
     }
