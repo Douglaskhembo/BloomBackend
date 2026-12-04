@@ -1,6 +1,7 @@
 package com.bloom.bloomschool.feestructure.controller;
 
 import com.bloom.bloomschool.common.dto.ApiResponse;
+import com.bloom.bloomschool.feestructure.dto.FeeArrearsResponse;
 import com.bloom.bloomschool.feestructure.dto.FeePaymentRequestDto;
 import com.bloom.bloomschool.feestructure.dto.FeePaymentResponseDto;
 import com.bloom.bloomschool.feestructure.dto.FeeStructureDecisionRequest;
@@ -25,11 +26,17 @@ public class FeePaymentController {
         return ResponseEntity.ok(ApiResponse.ok(service.getAll()));
     }
 
-    @GetMapping("/payments/balance/{studentUuid}")
-    public ResponseEntity<ApiResponse<Double>> getFeeBalance(@PathVariable UUID studentUuid) {
-        return ResponseEntity.ok(ApiResponse.ok(service.getBalance(studentUuid)));
+    @GetMapping("/payments/total-paid/{studentUuid}")
+    public ResponseEntity<ApiResponse<Double>> getTotalPaid(@PathVariable UUID studentUuid) {
+        return ResponseEntity.ok(ApiResponse.ok(service.getTotalPaid(studentUuid)));
     }
-
+    @GetMapping("/arrears")
+    public ResponseEntity<ApiResponse<List<FeeArrearsResponse>>> getArrears(@RequestParam Integer academicYear,
+                                                                            @RequestParam(required = false) String term,
+                                                                            @RequestParam String grade,
+                                                                            @RequestParam String stream) {
+        return ResponseEntity.ok(ApiResponse.ok(service.getFeeArrears(academicYear, term, grade, stream)));
+    }
     @PostMapping("/create/payment")
     public ResponseEntity<ApiResponse<?>> createFeePayment(@RequestBody FeePaymentRequestDto body) {
         service.create(body);

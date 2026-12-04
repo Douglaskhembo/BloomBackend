@@ -1,17 +1,24 @@
 package com.bloom.bloomschool.feestructure.service;
 
 
+import com.bloom.bloomschool.calender.dto.CurrentTermResponse;
+import com.bloom.bloomschool.calender.service.TermPeriodService;
+import com.bloom.bloomschool.feestructure.dto.FeeArrearsResponse;
 import com.bloom.bloomschool.feestructure.dto.FeePaymentRequestDto;
 import com.bloom.bloomschool.feestructure.dto.FeePaymentResponseDto;
+import com.bloom.bloomschool.feestructure.entity.AdHocCharges;
 import com.bloom.bloomschool.feestructure.entity.FeePayment;
+import com.bloom.bloomschool.feestructure.entity.StudentFeeCharge;
 import com.bloom.bloomschool.feestructure.enumerations.FeePaymentMethod;
 import com.bloom.bloomschool.feestructure.enumerations.FeeVerificationStatus;
+import com.bloom.bloomschool.feestructure.repository.AdHocChargesRepository;
 import com.bloom.bloomschool.feestructure.repository.FeePaymentRepository;
+import com.bloom.bloomschool.feestructure.repository.StudentFeeChargeRepository;
 import com.bloom.bloomschool.setup.service.ServiceGenerator;
-import com.bloom.bloomschool.student.dto.StudentRequestDTO;
 import com.bloom.bloomschool.student.dto.StudentSummaryDto;
 import com.bloom.bloomschool.student.entity.Admissions;
 import com.bloom.bloomschool.student.entity.Student;
+import com.bloom.bloomschool.student.enums.StudentStatus;
 import com.bloom.bloomschool.student.repository.AdmissionsRepository;
 import com.bloom.bloomschool.student.repository.StudentRepository;
 import jakarta.persistence.EntityNotFoundException;
@@ -20,9 +27,10 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.List;
-import java.util.UUID;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -31,6 +39,14 @@ public class FeePaymentService{
     private final ServiceGenerator serviceGenerator;
     private final StudentRepository studentRepository;
     private final AdmissionsRepository admissionsRepository;
+    private final StudentRepository studentRepo;
+    private final TermPeriodService termPeriodService;
+    private final StudentFeeChargeRepository studentFeeChargeRepository;
+    private final AdHocChargesRepository adHocChargesRepository;
+    private static final Map<String, Integer> TERM_RANK = Map.of(
+            "Term 1", 1, "Term 2", 2, "Term 3", 3, "Full Year", Integer.MAX_VALUE);
+
+
 
     public List<FeePaymentResponseDto> getAll(){
         List<FeePayment> feePayments = repo.findAllByOrderByPaymentDateDesc();
@@ -38,10 +54,11 @@ public class FeePaymentService{
     }
 
 
-    public Double getBalance(UUID studentUuid){
-        //get-balance(from student uuid)
-        double sumConfirmedPayments = repo.sumConfirmedPayments(studentUuid);
-        return sumConfirmedPayments;
+    public Double getTotalPaid(UUID studentUuid){
+        if(studentRepo.existsByUuid(studentUuid)){
+            throw new RuntimeException("Student not found");
+        }
+        return repo.sumConfirmedPayments(studentUuid);
     }
 
     private FeePaymentResponseDto convertToDto(FeePayment body){
@@ -169,4 +186,126 @@ public class FeePaymentService{
         existingPayment.setVerifiedAt(LocalDateTime.now());
         existingPayment.setRejectReason(reason);
         return convertToDto(repo.save(existingPayment));    }
+
+
+    //Test phone number
+    public List<FeeArrearsResponse> getFeeArrears(Integer academicYear, String term, String grade, String stream){
+        if (term != null && !term.isBlank()) {
+            termRank(term);
+        }
+
+        if(academicYear == null || isFuturePeriod(academicYear, term)){
+            return List.of();
+        }
+
+        List<Student> roster = studentRepo.findRoster(StudentStatus.ACTIVE, grade, stream);
+        if (roster.isEmpty()) return List.of();
+
+        Map<String, List<StudentFeeCharge>> chargesByAdmission = chargesFor(roster);
+        Map<String, Double> paidByAdmission = paidFor(roster);
+
+        List<FeeArrearsResponse> rows = new ArrayList<>();
+        for (Student student : roster){
+            Admissions admissions = admissionsRepository.findByStudent(student);
+            List<StudentFeeCharge> charges = chargesByAdmission.get(student.getAdmissionNumber());
+            if (charges == null) continue;
+
+            double billed = cumulativeBilledThrough(charges, academicYear, term);
+            if (billed <= 0) continue;
+            double paid = Math.min(paidByAdmission.getOrDefault(student.getAdmissionNumber(), 0.0), billed);
+            double balance = billed - paid;
+            if (balance <= 0) continue;
+            rows.add(FeeArrearsResponse.builder()
+                    .admissionNo(student.getAdmissionNumber())
+                    .studentName(student.getFirstName() + " " + student.getLastName())
+                    .grade(student.getGradeEntity().getName())
+                    .stream(student.getStream())
+                    .parentName(admissions.getParentName())
+                    .parentNumber(admissions.getParentPhoneNumber())
+                    .billed(billed)
+                    .paid(paid)
+                    .balance(balance)
+                    .build());
+        }
+        rows.sort(Comparator.comparingDouble(FeeArrearsResponse::getBalance).reversed());
+        return rows;
+
+    }
+    private Map<String, Double> paidFor(List<Student> roster){
+        if (roster.isEmpty()) return Map.of();
+        List<String> admissionNumbers = roster.stream().map(Student::getAdmissionNumber).toList();
+        Map<String, Double> paid = new HashMap<>();
+        for (Object[] row : repo.sumAmountByStudentIds(admissionNumbers)){
+            paid.put((String) row[0], ((Number) row[1]).doubleValue());
+        }
+        return paid;
+    }
+
+    private Map<String, List<StudentFeeCharge>> chargesFor(List<Student> roster) {
+        if (roster.isEmpty()) return Map.of();
+
+        List<String> admissionNumbers = roster.stream()
+                .map(Student::getAdmissionNumber)
+                .toList();
+
+        Map<String, List<StudentFeeCharge>> byAdmission = new HashMap<>(
+                studentFeeChargeRepository.findByAdmissionNumberIn(admissionNumbers).stream()
+                        .collect(Collectors.groupingBy(StudentFeeCharge::getAdmissionNumber))
+        );
+
+        for (AdHocCharges a : adHocChargesRepository.findByStudentAdmissionNumberInAndVoidedFalse(admissionNumbers)) {
+            String admNo = a.getStudent().getAdmissionNumber();
+            byAdmission.computeIfAbsent(admNo, k -> new ArrayList<>())
+                    .add(toTransientCharge(a, admNo));
+        }
+
+        return byAdmission;
+    }
+
+    private StudentFeeCharge toTransientCharge(AdHocCharges a, String admissionNumber) {
+        int year = a.getDueDate() != null
+                ? a.getDueDate().getYear()
+                : (a.getAllocatedAt() != null ? a.getAllocatedAt().getYear() : LocalDate.now().getYear());
+
+        return StudentFeeCharge.builder()
+                .admissionNumber(admissionNumber)
+                .academicYear(year)
+                .period(a.getTerm())
+                .amount(a.getAmount())
+                .build();
+    }
+
+
+
+    private double cumulativeBilledThrough(List<StudentFeeCharge> charges, Integer cutoffYear, String cutoffTerm){
+        return charges.stream()
+                .filter(c ->isThroughCutOff(c.getAcademicYear(), c.getPeriod(), cutoffYear, cutoffTerm))
+                .mapToDouble(StudentFeeCharge::getAmount)
+                .sum();
+    }
+    private boolean isThroughCutOff(int academicYear, String period, Integer cutOffYear, String cutOffTerm){
+        if (cutOffYear == null) return true;
+        if (academicYear < cutOffYear) return true;
+        if(academicYear>cutOffYear) return false;
+        if (cutOffTerm == null || cutOffTerm.isBlank()) return true;
+        return termRank(period) <= termRank(cutOffTerm);
+    }
+    private int termRank(String term) {
+        if (term == null) throw new IllegalArgumentException("Term is required");
+        return switch (term.trim().toUpperCase()) {
+            case "TERM_1", "TERM 1", "1" -> 1;
+            case "TERM_2", "TERM 2", "2" -> 2;
+            case "TERM_3", "TERM 3", "3" -> 3;
+            default -> throw new IllegalArgumentException("Unknown term: " + term);
+        };
+    }
+
+    private boolean isFuturePeriod(int requestedYear, String requestedTerm) {
+        CurrentTermResponse current = termPeriodService.getCurrentTerm();
+        if (current.getAcademicYear() == null) return false; // calendar not configured — don't block
+        if (requestedYear > current.getAcademicYear()) return true;
+        if (requestedYear < current.getAcademicYear()) return false;
+        if ("Full Year".equals(requestedTerm)) return false;
+        return TERM_RANK.getOrDefault(requestedTerm, 3) > TERM_RANK.getOrDefault(current.getTerm(), 3);
+    }
 }

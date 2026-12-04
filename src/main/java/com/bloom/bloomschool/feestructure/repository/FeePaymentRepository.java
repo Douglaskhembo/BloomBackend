@@ -37,5 +37,12 @@ public interface FeePaymentRepository extends JpaRepository<FeePayment, UUID> {
             "AND fp.paymentSource = com.bloom.bloomschool.feestructure.enumerations.FeePaymentSource.MANUAL")
     List<FeePayment> getPendingFeePayments();
 
+    @Query("SELECT fp.student.admissionNumber, COALESCE(SUM(fp.amount), 0.0) " +
+            "FROM FeePayment fp " +
+            "WHERE fp.verificationStatus = com.bloom.bloomschool.feestructure.enumerations.FeeVerificationStatus.CONFIRMED " +
+            "AND fp.student.admissionNumber IN (:admissionNumbers) " +
+            "GROUP BY fp.student.admissionNumber")
+    List<Object[]> sumAmountByStudentIds(@Param("admissionNumbers") List<String> admissionNumbers);
+
 
 }

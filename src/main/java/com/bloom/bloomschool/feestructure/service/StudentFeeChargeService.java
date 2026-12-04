@@ -7,7 +7,7 @@ import com.bloom.bloomschool.feestructure.entity.FeeStructureEntity;
 import com.bloom.bloomschool.feestructure.entity.StudentFeeCharge;
 import com.bloom.bloomschool.feestructure.repository.FeeItemRepository;
 import com.bloom.bloomschool.feestructure.repository.FeeStructureRepository;
-import com.bloom.bloomschool.feestructure.repository.StudentFeeStructureRepository;
+import com.bloom.bloomschool.feestructure.repository.StudentFeeChargeRepository;
 import com.bloom.bloomschool.student.dto.StudentSummaryDto;
 import com.bloom.bloomschool.student.entity.Student;
 import com.bloom.bloomschool.student.exceptions.ResourceNotFoundException;
@@ -25,7 +25,7 @@ import java.util.UUID;
 @Service
 @RequiredArgsConstructor
 public class StudentFeeChargeService {
-    private final StudentFeeStructureRepository repo;
+    private final StudentFeeChargeRepository repo;
     private final StudentRepository studentRepository;
     private final FeeItemRepository feeItemRepository;
     private final FeeStructureRepository feeStructureRepository;

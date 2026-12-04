@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDate;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -15,4 +16,8 @@ public interface TermPeriodRepository extends JpaRepository<TermPeriod, Long> {
 
     @Query("SELECT COUNT(t) > 0 FROM TermPeriod t WHERE t.term = :term AND t.academicYear = :academicYear")
     boolean existsByTermAndAcademicYear(@Param("term") String term, @Param("academicYear") Integer academicYear);
+
+    Optional<TermPeriod> findFirstByStartDateLessThanEqualAndEndDateGreaterThanEqual(LocalDate today, LocalDate today1);
+
+    Optional<TermPeriod> findByAcademicYearAndTerm(int academicYear, String term);
 }
