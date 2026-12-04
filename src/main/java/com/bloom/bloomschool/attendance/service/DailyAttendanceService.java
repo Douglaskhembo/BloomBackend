@@ -31,7 +31,7 @@ public class DailyAttendanceService {
     }
 
     public List<DailyAttendanceResponseDTO> getAttendancesByStudentUuid(UUID studentUuid) {
-        if (!studentRepo.existsByUuid(studentUuid)) {
+        if (studentRepo.existsByUuid(studentUuid)) {
             throw new ResourceNotFoundException("Student not found with given UUID");
         }
 

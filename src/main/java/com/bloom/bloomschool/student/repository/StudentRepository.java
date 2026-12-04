@@ -15,8 +15,6 @@ import java.util.UUID;
 public interface StudentRepository extends JpaRepository<Student, Long>{
     Optional<Student> findByUuid(UUID uuid);
 
-    List<Student> findAll();
-
     @Query("SELECT COUNT(st) FROM Student st WHERE st.gradeEntity.uuid = :gradeUuid AND st.stream = :stream AND st.status = :status")
     int getStreamCapacity(@Param("gradeUuid") UUID gradeUuid,
                                   @Param("stream") String stream,
@@ -29,4 +27,11 @@ public interface StudentRepository extends JpaRepository<Student, Long>{
     boolean existsByEntryNumber(String entryNumber);
 
     boolean existsByUuid(UUID uuid);
+
+    @Query("SELECT s FROM Student s " +
+            "WHERE s.status = :status " +
+            "AND (:grade IS NULL OR s.gradeEntity.name = :grade) " +
+            "AND (:stream IS NULL OR s.stream = :stream)")
+    List<Student> findRoster(@Param("status") StudentStatus status, @Param("grade") String grade, @Param("stream") String stream);
+
 }

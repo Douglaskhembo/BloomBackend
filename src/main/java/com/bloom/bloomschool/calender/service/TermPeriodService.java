@@ -1,5 +1,6 @@
 package com.bloom.bloomschool.calender.service;
 
+import com.bloom.bloomschool.calender.dto.CurrentTermResponse;
 import com.bloom.bloomschool.calender.dto.TermPeriodRequestDTO;
 import com.bloom.bloomschool.calender.dto.TermPeriodResponseDTO;
 import com.bloom.bloomschool.calender.entity.TermPeriod;
@@ -9,6 +10,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -75,5 +77,12 @@ public class TermPeriodService {
     public void deleteTermPeriod(UUID uuid){
         TermPeriod t = findEntity(uuid);
         termRepo.delete(t);
+    }
+
+    public CurrentTermResponse getCurrentTerm() {
+        LocalDate today = LocalDate.now();
+        return termRepo.findFirstByStartDateLessThanEqualAndEndDateGreaterThanEqual(today, today)
+                .map(tp -> new CurrentTermResponse(tp.getAcademicYear(), tp.getTerm()))
+                .orElse(new CurrentTermResponse(null, null));
     }
 }
