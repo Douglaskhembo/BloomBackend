@@ -30,4 +30,6 @@ public class SchoolInformationRequestDTO {
     private boolean hasBranch;
 
     private boolean hasDepartment;
+
+    private String systemUrl;
 }

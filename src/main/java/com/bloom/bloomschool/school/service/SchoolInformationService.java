@@ -5,9 +5,9 @@ import com.bloom.bloomschool.school.entity.SchoolInformation;
 import com.bloom.bloomschool.school.repository.SchoolInformationRepository;
 import com.bloom.bloomschool.student.exceptions.ResourceNotFoundException;
 import jakarta.persistence.EntityNotFoundException;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import lombok.RequiredArgsConstructor;
 
 import java.util.List;
 import java.util.UUID;
@@ -19,9 +19,9 @@ public class SchoolInformationService {
 
     private final SchoolInformationRepository schoolRepo;
 
-    public SchoolInformation getSchoolInfo(){
+    public SchoolInformation getSchoolInfo() {
         return schoolRepo.findAll().stream().findFirst()
-                .orElseThrow(()-> new EntityNotFoundException("School Information not configured"));
+                .orElseThrow(() -> new EntityNotFoundException("School Information not configured"));
     }
 
     private SchoolInformation findEntity(UUID uuid) {
@@ -31,39 +31,12 @@ public class SchoolInformationService {
 
     public List<SchoolInformationResponseDTO> getAllSchools() {
         return schoolRepo.findAll().stream()
-                .map(s -> SchoolInformationResponseDTO.builder()
-                        .uuid(s.getUuid())
-                        .schoolName(s.getSchoolName())
-                        .registrationNumber(s.getRegistrationNumber())
-                        .schoolCode(s.getSchoolCode())
-                        .schoolEmail(s.getSchoolEmail())
-                        .schoolPhone(s.getSchoolPhone())
-                        .schoolAddress(s.getSchoolAddress())
-                        .website(s.getWebsite())
-                        .establishedYear(s.getEstablishedYear())
-                        .logoUrl(s.getLogoUrl())
-                        .hasBranch(s.isHasBranch())
-                        .hasDepartment(s.isHasDepartment())
-                        .build())
+                .map(this::toResponse)
                 .toList();
     }
 
     public SchoolInformationResponseDTO getSchoolByUuid(UUID uuid) {
-        SchoolInformation s = findEntity(uuid);
-        return SchoolInformationResponseDTO.builder()
-                .uuid(s.getUuid())
-                .schoolName(s.getSchoolName())
-                .registrationNumber(s.getRegistrationNumber())
-                .schoolCode(s.getSchoolCode())
-                .schoolEmail(s.getSchoolEmail())
-                .schoolPhone(s.getSchoolPhone())
-                .schoolAddress(s.getSchoolAddress())
-                .website(s.getWebsite())
-                .establishedYear(s.getEstablishedYear())
-                .logoUrl(s.getLogoUrl())
-                .hasBranch(s.isHasBranch())
-                .hasDepartment(s.isHasDepartment())
-                .build();
+        return toResponse(findEntity(uuid));
     }
 
     @Transactional
@@ -85,6 +58,7 @@ public class SchoolInformationService {
                 .website(req.getWebsite())
                 .establishedYear(req.getEstablishedYear())
                 .logoUrl(req.getLogoUrl())
+                .systemUrl(resolveSystemUrl(req))
                 .hasBranch(req.isHasBranch())
                 .hasDepartment(req.isHasDepartment())
                 .build());
@@ -102,6 +76,7 @@ public class SchoolInformationService {
         s.setWebsite(req.getWebsite());
         s.setEstablishedYear(req.getEstablishedYear());
         s.setLogoUrl(req.getLogoUrl());
+        s.setSystemUrl(resolveSystemUrl(req));
         s.setHasBranch(req.isHasBranch());
         s.setHasDepartment(req.isHasDepartment());
 
@@ -110,18 +85,14 @@ public class SchoolInformationService {
 
     @Transactional
     public void toggleBranchStatus(UUID uuid) {
-        SchoolInformation school = schoolRepo.findByUuid(uuid)
-                .orElseThrow(() -> new ResourceNotFoundException("School information not found"));
-
+        SchoolInformation school = findEntity(uuid);
         school.setHasBranch(!school.isHasBranch());
         schoolRepo.save(school);
     }
 
     @Transactional
     public void toggleDepartmentStatus(UUID uuid) {
-        SchoolInformation school = schoolRepo.findByUuid(uuid)
-                .orElseThrow(() -> new ResourceNotFoundException("School information not found"));
-
+        SchoolInformation school = findEntity(uuid);
         school.setHasDepartment(!school.isHasDepartment());
         schoolRepo.save(school);
     }
@@ -130,5 +101,29 @@ public class SchoolInformationService {
     public void deleteSchool(UUID uuid) {
         SchoolInformation s = findEntity(uuid);
         schoolRepo.delete(s);
+    }
+
+    private String resolveSystemUrl(SchoolInformationRequestDTO req) {
+        return (req.getSystemUrl() != null && !req.getSystemUrl().isBlank())
+                ? req.getSystemUrl().trim()
+                : req.getWebsite();
+    }
+
+    private SchoolInformationResponseDTO toResponse(SchoolInformation s) {
+        return SchoolInformationResponseDTO.builder()
+                .uuid(s.getUuid())
+                .schoolName(s.getSchoolName())
+                .registrationNumber(s.getRegistrationNumber())
+                .schoolCode(s.getSchoolCode())
+                .schoolEmail(s.getSchoolEmail())
+                .schoolPhone(s.getSchoolPhone())
+                .schoolAddress(s.getSchoolAddress())
+                .website(s.getWebsite())
+                .establishedYear(s.getEstablishedYear())
+                .logoUrl(s.getLogoUrl())
+                .systemUrl(s.getSystemUrl())
+                .hasBranch(s.isHasBranch())
+                .hasDepartment(s.isHasDepartment())
+                .build();
     }
 }
