@@ -52,7 +52,7 @@ public class AuthService {
             "PARENT",  "/parent"
     );
 
-    @Transactional
+    @Transactional(noRollbackFor = BadCredentialsException.class)
     public LoginResponse login(LoginRequestDTO req) {
 
         User user = userRepo.findByUsername(req.getUsername())
@@ -97,11 +97,11 @@ public class AuthService {
             int attempts = (user.getFailedLoginAttempts() == null ? 0 : user.getFailedLoginAttempts()) + 1;
             user.setFailedLoginAttempts(attempts);
 
-            if (attempts > 3) {
+            if (attempts >= 3) {
                 user.setAccountLocked(true);
             }userRepo.save(user);
 
-            throw new BadCredentialsException("Invalid username or password. Login attempt " + attempts + "of 3");
+            throw new BadCredentialsException("Invalid username or password. Login attempt " + attempts + " of 3");
         }
     }
 

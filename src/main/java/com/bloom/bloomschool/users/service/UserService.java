@@ -103,6 +103,7 @@ public class UserService {
         }
 
     }
+
     private Set<Roles> roleHelper(Set<UUID> uuids){
         if (uuids == null || uuids.isEmpty()) return new HashSet<>();
         return uuids.stream()
