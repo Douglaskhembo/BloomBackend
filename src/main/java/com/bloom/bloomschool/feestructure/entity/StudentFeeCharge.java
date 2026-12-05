@@ -27,31 +27,31 @@ public class StudentFeeCharge {
     @Column(nullable = false, unique = true, updatable = false)
     private UUID uuid;
 
+    @Column(nullable = false)
     private String admissionNumber;
-
+    @Column(nullable = false)
     private String grade;
-
     private String stream;
-
+    @Column(nullable = false)
     private int structureVersion;
-
+    @Column(nullable = false)
     private int academicYear;
-
+    @Column(nullable = false)
     private String period;
-
+    @Column(nullable = false)
     private String itemName;
-
+    @Column(nullable = false)
     @Enumerated(EnumType.STRING)
     private FeeCategory feeCategory;
-
+    @Column(nullable = false)
     private double amount;
-
+    @Column(nullable = false)
     private LocalDate dueDate;
-
+    @Column(nullable = false)
     private LocalDateTime generatedAt;
 
     @ManyToOne
-    @JoinColumn(name = "fee_structure_id")
+    @JoinColumn(name = "fee_structure_id", nullable = false)
     private FeeStructureEntity feeStructureEntity;
 
     @ManyToOne

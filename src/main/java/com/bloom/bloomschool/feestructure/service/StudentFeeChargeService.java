@@ -7,7 +7,7 @@ import com.bloom.bloomschool.feestructure.entity.FeeStructureEntity;
 import com.bloom.bloomschool.feestructure.entity.StudentFeeCharge;
 import com.bloom.bloomschool.feestructure.repository.FeeItemRepository;
 import com.bloom.bloomschool.feestructure.repository.FeeStructureRepository;
-import com.bloom.bloomschool.feestructure.repository.StudentFeeStructureRepository;
+import com.bloom.bloomschool.feestructure.repository.StudentFeeChargeRepository;
 import com.bloom.bloomschool.student.dto.StudentSummaryDto;
 import com.bloom.bloomschool.student.entity.Student;
 import com.bloom.bloomschool.student.exceptions.ResourceNotFoundException;
@@ -18,13 +18,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
 public class StudentFeeChargeService {
-    private final StudentFeeStructureRepository repo;
+    private final StudentFeeChargeRepository repo;
     private final StudentRepository studentRepository;
     private final FeeItemRepository feeItemRepository;
     private final FeeStructureRepository feeStructureRepository;
@@ -86,7 +87,7 @@ public class StudentFeeChargeService {
                 .feeCategory(req.getFeeCategory())
                 .amount(req.getAmount())
                 .dueDate(req.getDueDate())
-                .generatedAt(req.getGeneratedAt())
+                .generatedAt(req.getGeneratedAt() != null ? req.getGeneratedAt() : LocalDateTime.now())
                 .feeStructureEntity(existingFeeStructure)
                 .student(student)
                 .feeItemEntities(existingFeeItem).build();
