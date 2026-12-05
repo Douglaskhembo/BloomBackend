@@ -4,6 +4,8 @@ import com.bloom.bloomschool.feestructure.enumerations.FeeStructureStatus;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -14,8 +16,7 @@ import java.util.UUID;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-@Table(name = "bloom_school_fee_Structure",
-        uniqueConstraints = @UniqueConstraint(columnNames = {"academic_year","grade","term"}))
+@Table(name = "bloom_school_fee_Structure")
 public class FeeStructureEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -54,6 +55,8 @@ public class FeeStructureEntity {
     )
     private List<FeeStructureLine> baseline = new ArrayList<>();
 
-
-
+    private LocalDateTime submittedAt;
+    private LocalDateTime reviewedAt;
+    private LocalDateTime updatedAt;
+    private LocalDate dueDate;
 }
